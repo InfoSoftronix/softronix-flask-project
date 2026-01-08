@@ -1,0 +1,567 @@
+create database student_db;
+
+create table student(
+rollNo INT NOT NULL PRIMARY KEY,
+name varchar(100) NOT NULL,
+subject varchar(100) NOT NULL,
+email varchar(100) NOT NULL,
+gender varchar(100) NOT NULL,
+batch_time varchar(100) NOT NULL,
+photo varchar(300) NOT NULL
+);
+
+create table subject(
+id INT AUTO_INCREMENT NOT NULL PRIMARY KEY,
+name varchar(100) NOT NULL
+);
+
+create table batch_time(
+id INT AUTO_INCREMENT NOT NULL PRIMARY KEY,
+time varchar(100) NOT NULL
+);
+
+insert into subject(name) values ("Python Fullstack"),("Java Fullstack"),("Data Science"),("AI"),("Data Analytics"),("DevOps"),("Software Testing"),("MERN Stack"),("React Js"),("AWS Cloud"),("Salesforce");
+
+insert into batch_time(time) values("Morning","Afternoon","Evening");
+
+
+============
+index.html
+============
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <title></title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link href="static/base.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css"
+        integrity="sha384-xOolHFLEh07PJGoPkLv1IbcEPTNtaed2xpHsD9ESMhqIYd0nLMwNLD69Npy4HI+N" crossorigin="anonymous">
+</head>
+
+<body>
+    <!-- This is code for navbar start -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+
+        <a class="navbar-brand" href="/index">Softtronix</a>
+        <div class="collapse navbar-collapse" id="navbarNavDropdown">
+            <ul class="navbar-nav">
+                <li class="nav-item active">
+                    <a class="nav-link" href="./index">Home <span class="sr-only">(current)</span></a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="./about">About Us</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="./contact">Contact Us</a>
+                </li>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-toggle="dropdown"
+                        aria-expanded="false">
+                        Courses
+                    </a>
+                    <div class="dropdown-menu">
+                        <a class="dropdown-item" href="#">AI</a>
+                        <a class="dropdown-item" href="#">Java FullStack</a>
+                        <a class="dropdown-item" href="#">Python FullStack</a>
+                        <a class="dropdown-item" href="#">Data Science</a>
+                        <a class="dropdown-item" href="#">Data Analytics</a>
+                        <a class="dropdown-item" href="#">DevOps AWS</a>
+                        <a class="dropdown-item" href="#">Azur DevOps</a>
+                    </div>
+                </li>
+            </ul>
+        </div>
+    </nav>
+    <!-- This is code for navbar end -->
+
+    <!-- This my index page main code -->
+    <h1 align="center">Welcome to Student Forum </h1>
+    <div class="container" align="center">
+        <div class="jumbotron" align="center">
+            <h1 align="center">Student Forum </h1>
+            <table align="center">
+                <tr>
+                    <td>
+                        <a href="./add" class="btn btn-lg btn-primary">ADD STUDENT</a>
+                    </td>
+                    <td>
+                        <a href="./view" class="btn btn-lg btn-primary">VIEW STUDENT</a>
+                    </td>
+                </tr>
+            </table>
+
+        </div>
+    </div>
+</body>
+
+</html>
+
+=====================
+student Registration
+=====================
+
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <title></title>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <link href="static/base1.css" rel="stylesheet">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css"
+        integrity="sha384-xOolHFLEh07PJGoPkLv1IbcEPTNtaed2xpHsD9ESMhqIYd0nLMwNLD69Npy4HI+N" crossorigin="anonymous">
+    </head>
+    <body>
+        <!-- This is code for navbar start -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+
+        <a class="navbar-brand" href="/index">Softtronix</a>
+        <div class="collapse navbar-collapse" id="navbarNavDropdown">
+            <ul class="navbar-nav">
+                <li class="nav-item active">
+                    <a class="nav-link" href="./index">Home <span class="sr-only">(current)</span></a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="./about">About Us</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="./contact">Contact Us</a>
+                </li>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-toggle="dropdown"
+                        aria-expanded="false">
+                        Courses
+                    </a>
+                    <div class="dropdown-menu">
+                        <a class="dropdown-item" href="#">AI</a>
+                        <a class="dropdown-item" href="#">Java FullStack</a>
+                        <a class="dropdown-item" href="#">Python FullStack</a>
+                        <a class="dropdown-item" href="#">Data Science</a>
+                        <a class="dropdown-item" href="#">Data Analytics</a>
+                        <a class="dropdown-item" href="#">DevOps AWS</a>
+                        <a class="dropdown-item" href="#">Azur DevOps</a>
+                    </div>
+                </li>
+            </ul>
+        </div>
+    </nav>
+    <!-- This is code for navbar end -->
+         
+        <div class="container" align="center">
+            <div class="jumbotron" align="center">
+              <form action="./reg" method="post" enctype="multipart/form-data" align="center">
+                <h1 align="center">Student Registration Form</h1>
+                <table align="center">
+                    <tr>
+                        <td>Student RollNumber</td>
+                        <td><input type="text" name="rollNo"></td>
+                    </tr>
+                    <tr>
+                        <td>Student Name</td>
+                        <td><input type="text" name="name"></td>
+                    </tr>
+                    <tr>
+                        <td>Student Subject</td>
+                        
+                        <td>
+                            <select name="subject">
+                                 {% for i in sub %}
+                                <option value="{{i[1]}}">{{i[1]}}</option>
+                                 {% endfor %}
+                            </select>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Student Email</td>
+                        <td><input type="email" name="email"></td>
+                    </tr>
+                    <tr>
+                        <td>Student Gender</td>
+
+                        <td><input type="radio" name="gender" value="Male"> Male
+                        <input type="radio" name="gender" value="Female">Female
+                        <input type="radio" name="gender" value="other">other</td>
+                    <tr>
+                        <td>Student BatchTime</td>
+                        {% for btime in times %}
+                        <td><input type="checkbox" name="batch_time" value={{btime[1]}}> {{btime[1]}}
+                        {% endfor %}
+                         </td><br>
+                    </tr>
+
+                    <tr>
+                        <td>Upload Photo</td>
+                        <td><input type="file" name="photo"><br><br></td>
+                    </tr>
+                    <tr>
+                        <td></td>
+                        <td><input type="submit" name="Registration"></td>
+                    </tr>
+                </table>
+                
+            </form>
+
+            </div>
+        </div>
+    
+    </body>
+</html>
+
+===================
+display.html
+===================
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <title></title>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <link href="css/style.css" rel="stylesheet">
+         <link href="static/show.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css"
+        integrity="sha384-xOolHFLEh07PJGoPkLv1IbcEPTNtaed2xpHsD9ESMhqIYd0nLMwNLD69Npy4HI+N" crossorigin="anonymous">
+    </head>
+    <body>
+         <!-- This is code for navbar start -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+
+        <a class="navbar-brand" href="/index">Softtronix</a>
+        <div class="collapse navbar-collapse" id="navbarNavDropdown">
+            <ul class="navbar-nav">
+                <li class="nav-item active">
+                    <a class="nav-link" href="./index">Home <span class="sr-only">(current)</span></a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="./about">About Us</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="./contact">Contact Us</a>
+                </li>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-toggle="dropdown"
+                        aria-expanded="false">
+                        Courses
+                    </a>
+                    <div class="dropdown-menu">
+                        <a class="dropdown-item" href="#">AI</a>
+                        <a class="dropdown-item" href="#">Java FullStack</a>
+                        <a class="dropdown-item" href="#">Python FullStack</a>
+                        <a class="dropdown-item" href="#">Data Science</a>
+                        <a class="dropdown-item" href="#">Data Analytics</a>
+                        <a class="dropdown-item" href="#">DevOps AWS</a>
+                        <a class="dropdown-item" href="#">Azur DevOps</a>
+                    </div>
+                </li>
+            </ul>
+        </div>
+    </nav>
+    <!-- This is code for navbar end -->
+     <div>
+        <h1 align="center"> Welocme to Student Portal</h1>
+        <div class="conatiner">
+            <table align="center">
+                <thead>
+                 <tr>
+                    <th>Roll Number</th>
+                    <th>Name</th>
+                    <th>Subject</th>
+                    <th>Email</th>
+                    <th>Gender</th>
+                    <th>Batch Time</th>
+                    <th>Photo</th>
+                    <th>Action</th>
+                 </tr>
+                </thead>
+                {% for student in stud %}
+                <tbody>
+                    <tr>
+                        <td>{{student[0]}}</td>
+                        <td>{{student[1]}}</td>
+                        <td>{{student[2]}}</td>
+                        <td>{{student[3]}}</td>
+                        <td>{{student[4]}}</td>
+                        <td>{{student[5]}}</td>
+                        <td><img src="{{ url_for('static', filename='uploads/'+student[6]) }}" alt="Profile Photo" width="200"></td>
+                        <td>
+                            <a href="/view/{{student[0]}}" class="btn btn-lg btn-primary" >View</a>
+                            <a href="/delete/{{student[0]}}" class="btn btn-lg btn-danger" >Delete</a>
+                            <a href="/edit/{{student[0]}}" class="btn btn-lg btn-success" >Edit</a>
+                        </td>
+                    </tr>
+                    
+                </tbody>
+                {% endfor %}
+                
+            </table>
+        </div>
+     </div>
+    </body>
+</html>
+
+===========
+edit.html
+===========
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <title></title>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        
+        <link href="../static/base1.css" rel="stylesheet">
+
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css"
+        integrity="sha384-xOolHFLEh07PJGoPkLv1IbcEPTNtaed2xpHsD9ESMhqIYd0nLMwNLD69Npy4HI+N" crossorigin="anonymous">
+    </head>
+    <body>
+        <!-- This is code for navbar start -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+
+        <a class="navbar-brand" href="/index">Softtronix</a>
+        <div class="collapse navbar-collapse" id="navbarNavDropdown">
+            <ul class="navbar-nav">
+                <li class="nav-item active">
+                    <a class="nav-link" href="./index">Home <span class="sr-only">(current)</span></a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="./about">About Us</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="./contact">Contact Us</a>
+                </li>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-toggle="dropdown"
+                        aria-expanded="false">
+                        Courses
+                    </a>
+                    <div class="dropdown-menu">
+                        <a class="dropdown-item" href="#">AI</a>
+                        <a class="dropdown-item" href="#">Java FullStack</a>
+                        <a class="dropdown-item" href="#">Python FullStack</a>
+                        <a class="dropdown-item" href="#">Data Science</a>
+                        <a class="dropdown-item" href="#">Data Analytics</a>
+                        <a class="dropdown-item" href="#">DevOps AWS</a>
+                        <a class="dropdown-item" href="#">Azur DevOps</a>
+                    </div>
+                </li>
+            </ul>
+        </div>
+    </nav>
+    <!-- This is code for navbar end -->
+         <script>
+            console.log("student")
+         </script>
+        <div class="container" align="center">
+            <div class="jumbotron" align="center">
+              <form action="../editsave/{{student[0]}}" method="post" enctype="multipart/form-data" align="center">
+                <h1 align="center">Student Registration Form </h1>
+            
+                
+                <table align="center">
+                    <tr>
+                        <td>Student RollNumber</td>
+                        <td><input type="text" name="rollNo" value="{{student[0]}}" readonly></td>
+                    </tr>
+                    <tr>
+                        <td>Student Name</td>
+                        <td><input type="text" name="name" value="{{student[1]}}"></td>
+                    </tr>
+                    <tr>
+                        <td>Student Subject</td>
+                        
+                        <td>
+                            <select name="subject">
+                                 {% for i in sub %}
+                                <option value="{{i[1]}}">{{i[1]}}</option>
+                                 {% endfor %}
+                            </select>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>Student Email</td>
+                        <td><input type="email" name="email" value="{{student[3]}}"></td>
+                    </tr>
+                    <tr>
+                        <td>Student Gender</td>
+
+                        <td><input type="radio" name="gender" value="Male"> Male
+                        <input type="radio" name="gender" value="Female">Female
+                        <input type="radio" name="gender" value="other">other</td>
+                    <tr>
+                        <td>Student BatchTime</td>
+                        {% for btime in times %}
+                        <td><input type="checkbox" name="batch_time" value={{btime[1]}}> {{btime[1]}}
+                        {% endfor %}
+                         </td><br>
+                    </tr>
+
+                    <tr>
+                        <td>Upload Photo</td>
+                        <td><input type="file" name="photo" value="{{student[6]}}"><br><br></td>
+                    </tr>
+                    <tr>
+                        <td></td>
+                        <td><input type="submit" name="Registration"></td>
+                    </tr>
+                </table>
+                  
+            </form>
+
+            </div>
+        </div>
+    
+    </body>
+</html>
+-----------------------------------------------------------------------------------------
+
+
+=======
+app.py
+=======
+
+from flask import Flask,render_template,request,redirect
+from flask_mysqldb import MySQL
+import os
+from werkzeug.utils import secure_filename
+
+
+app=Flask(__name__)
+
+app.config['UPLOAD_FOLDER']='static/uploads'
+
+os.makedirs(app.config['UPLOAD_FOLDER'],exist_ok=True)
+
+ALLOWED_EXTENSIONS={'png','jpg','jpeg','svg','gif'}
+
+def allow_file(filename): # '.' in sudhir.jpg and sudhir.jpg.rsplit('.',1) [1].lower()
+                          #'.' in sudhir.jpg and 'jpg' in {'png','jpg','jpeg','svg','gif'}
+    return '.' in  filename and filename.rsplit('.',1)[1].lower() in ALLOWED_EXTENSIONS
+
+
+app.config['MYSQL_DB']="student_db"
+app.config['MYSQL_USER']="root"
+app.config['MYSQL_PASSWORD']="root"
+app.config['MYSQL_HOST']="localhost"
+app.config['MYSQL_PORT']=3306
+
+mysql=MySQL(app)
+
+@app.route("/")
+def indexPage():
+    return render_template("index.html")
+
+@app.route("/add")
+def regPage():
+    cursor=mysql.connection.cursor()
+    cursor.execute("select * from subject")
+    subjects=cursor.fetchall()
+
+    cursor.execute("select * from batch_time")
+    batchTime=cursor.fetchall()
+
+    return render_template("student_registration.html",sub=subjects,times=batchTime)
+
+@app.route("/reg",methods=['GET','POST'])
+def add_student():
+    if request.method=='POST':
+        rollNo=request.form['rollNo']
+        name=request.form['name']
+        subject=request.form['subject']
+        email=request.form['email']
+        gender=request.form['gender']
+        batch_time=request.form.getlist('batch_time')
+        photo=request.files['photo']
+
+        if photo and allow_file(photo.filename):
+            filename=secure_filename(photo.filename) #"static/uploads/sudhir.jpg"
+            photo.save(os.path.join(app.config['UPLOAD_FOLDER'],filename))
+        else:
+            return "Invalid photo formate. only allow {'png','jpg','jpeg','svg','gif'}",400
+        
+        cursor=mysql.connection.cursor()
+        query="insert into student(rollNo,name,subject,email,gender,batch_time,photo) values(%s,%s,%s,%s,%s,%s,%s)"
+        cursor.execute(query,(rollNo,name,subject,email,gender,batch_time,filename))
+        mysql.connection.commit()
+
+    return redirect("/")
+
+@app.route("/view")
+def showStudentDetails():
+    cursor=mysql.connection.cursor()
+    sql="select * from student"
+    cursor.execute(sql)
+    student=cursor.fetchall()
+    mysql.connection.commit()
+    return render_template("display.html",stud=student)
+
+@app.route("/edit/<int:rollNo>")
+def edit(rollNo):
+    cursor=mysql.connection.cursor()
+    cursor.execute("select * from subject ")
+    subjects=cursor.fetchall()
+
+    cursor.execute("select * from batch_time")
+    batchTime=cursor.fetchall()
+
+    cursor.execute("select * from student where rollNo=%s",(rollNo,))
+    student=cursor.fetchone()
+    print(student)
+
+    return render_template("edit.html",sub=subjects,times=batchTime,student=student)
+
+
+@app.route("/editsave/<int:rollNo>",methods=['GET','POST'])
+def save_edit(rollNo):
+    if request.method=='POST':
+        rollNo=request.form['rollNo']
+        name=request.form['name']
+        subject=request.form['subject']
+        email=request.form['email']
+        gender=request.form['gender']
+        batch_time=request.form.getlist('batch_time')
+        photo=request.files['photo']
+
+        cursor=mysql.connection.cursor()
+        cursor.execute("select * from student where rollNo=%s",(rollNo,))
+        existing_filename=cursor.fetchone()[6]
+
+        if photo and allow_file(photo.filename):
+            filename=secure_filename(photo.filename) #"static/uploads/sudhir.jpg"
+            photo.save(os.path.join(app.config['UPLOAD_FOLDER'],filename))
+        else:
+            filename=existing_filename 
+        
+        query=" update student set name=%s,subject=%s,email=%s,gender=%s,batch_time=%s,photo=%s where rollNo=%s"
+        cursor.execute(query,(name,subject,email,gender,batch_time,filename,rollNo))
+        mysql.connection.commit()
+
+    return redirect("/")
+
+
+
+
+
+
+
+if __name__=='__main__':
+    app.run(debug=True)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

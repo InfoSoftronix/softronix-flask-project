@@ -1,0 +1,437 @@
+# Project: flask_role_auth_demo
+# =================================
+
+mysql> create table user(
+    -> id INT AUTO_INCREMENT PRIMARY KEY,
+    -> name varchar(100) NOT NULL,
+    -> email varchar(100) NOT NULL,
+    -> password varchar(225) NOT NULL,
+    -> role ENUM('admin','user','vender') DEFAULT 'user',
+    -> create_at TIMESTAMP DEFAULT current_timestamp );
+Query OK, 0 rows affected (0.20 sec)
+
+mysql> desc user;
++-----------+-------------------------------+------+-----+-------------------+-------------------+
+| Field     | Type                          | Null | Key | Default           | Extra             |
++-----------+-------------------------------+------+-----+-------------------+-------------------+
+| id        | int                           | NO   | PRI | NULL              | auto_increment    |
+| name      | varchar(100)                  | NO   |     | NULL              |                   |
+| email     | varchar(100)                  | NO   |     | NULL              |                   |
+| password  | varchar(225)                  | NO   |     | NULL              |                   |
+| role      | enum('admin','user','vender') | YES  |     | user              |                   |
+| create_at | timestamp                     | YES  |     | CURRENT_TIMESTAMP | DEFAULT_GENERATED |
++-----------+-------------------------------+------+-----+-------------------+-------------------+
+6 rows in set (0.04 sec)
+
+
+
+# Below is a **complete, multi‑file project scaffold** ready for `pip install -r requirements.txt && flask run`.
+# Copy/paste (or extract) each block into the indicated path.  The structure:
+#
+# flask_role_auth_demo/
+# ├─ app/
+# │  ├─ __init__.py
+# │  ├─ extensions.py
+# │  ├─ models.py
+# │  ├─ auth/
+# │  │  ├─ __init__.py
+# │  │  ├─ routes.py
+# │  └─ main/
+# │     ├─ __init__.py
+# │     ├─ routes.py
+# │
+# ├─ templates/
+# │  ├─ base.html
+# │  ├─ 403.html
+# │  ├─ auth/
+# │  │  ├─ login.html
+# │  │  └─ register.html
+# │  └─ dashboards/
+# │     ├─ admin.html
+# │     ├─ user.html
+# │     └─ vendor.html
+# ├─ config.py
+# ├─ requirements.txt
+# └─ run.py
+#
+# The code is largely the same logic as the single‑file demo, just organized into blueprints for clarity.
+
+##############################################
+#  requirements.txt
+##############################################
+Flask==3.0.3
+flask-mysqldb==1.1.0
+python-dotenv==1.0.1
+Werkzeug==3.0.2
+
+##############################################
+#  config.py
+##############################################
+"""Application configuration (override via env vars)."""
+import os
+
+class Config:
+    SECRET_KEY = os.getenv("SECRET_KEY", "🔒change‑me‑in‑production🔒")
+
+    MYSQL_HOST = os.getenv("MYSQL_HOST", "localhost")
+    MYSQL_USER = os.getenv("MYSQL_USER", "root")
+    MYSQL_PASSWORD = os.getenv("MYSQL_PASSWORD", "password")
+    MYSQL_DB = os.getenv("MYSQL_DB", "flask_roles")
+    MYSQL_CURSORCLASS = "DictCursor"
+
+
+##############################################
+#  run.py  (entry‑point)
+##############################################
+from app import create_app
+
+app = create_app()
+
+if __name__ == "__main__":
+    app.run(debug=True)
+
+##############################################
+#  app/__init__.py
+##############################################
+from flask import Flask
+from .extensions import mysql
+from .auth import auth_bp
+from .main import main_bp
+from config import Config
+
+
+def create_app():
+    app = Flask(__name__)
+    app.config.from_object(Config)
+
+    # Initialise extensions
+    mysql.init_app(app)
+
+    # Register blueprints
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(main_bp)
+
+    # Error handler – 403
+    @app.errorhandler(403)
+    def forbidden(_):
+        return (app.jinja_env.get_or_select_template("403.html").render(), 403)
+
+    return app
+
+##############################################
+#  app/extensions.py
+##############################################
+from flask_mysqldb import MySQL
+
+mysql = MySQL()
+
+##############################################
+#  app/models.py
+##############################################
+"""Thin User helper – database interactions via raw MySQL."""
+from werkzeug.security import generate_password_hash, check_password_hash
+from flask import current_app
+from .extensions import mysql
+
+
+class User:
+    table = "users"
+
+    @staticmethod
+    def find_by_email(email: str):
+        cur = mysql.connection.cursor()
+        cur.execute("SELECT * FROM users WHERE email = %s", (email,))
+        return cur.fetchone()
+
+    @staticmethod
+    def create(name: str, email: str, password: str, role: str = "user"):
+        cur = mysql.connection.cursor()
+        cur.execute(
+            "INSERT INTO users (name, email, password, role) VALUES (%s, %s, %s, %s)",
+            (name, email, generate_password_hash(password), role),
+        )
+        mysql.connection.commit()
+
+    @staticmethod
+    def verify_password(stored_hash: str, candidate: str) -> bool:
+        return check_password_hash(stored_hash, candidate)
+
+##############################################
+#  app/auth/__init__.py
+##############################################
+from flask import Blueprint
+
+auth_bp = Blueprint("auth", __name__, template_folder="../../templates/auth")
+
+from . import routes  # noqa: E402  (import routes after blueprint)
+
+##############################################
+#  app/auth/routes.py
+##############################################
+from flask import (
+    render_template,
+    request,
+    redirect,
+    url_for,
+    flash,
+    session,
+)
+
+from . import auth_bp
+from ..models import User
+
+
+@auth_bp.route("/register", methods=["GET", "POST"])
+def register():
+    if request.method == "POST":
+        name = request.form["name"].strip()
+        email = request.form["email"].lower().strip()
+        password = request.form["password"]
+        role = request.form.get("role", "user")
+
+        if User.find_by_email(email):
+            flash("Email already registered. Please log in.", "warning")
+            return redirect(url_for("auth.login"))
+
+        User.create(name, email, password, role)
+        flash("Registration successful. You can now log in.", "success")
+        return redirect(url_for("auth.login"))
+
+    return render_template("auth/register.html")
+
+
+@auth_bp.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        email = request.form["email"].lower().strip()
+        password = request.form["password"]
+        user = User.find_by_email(email)
+
+        if user and User.verify_password(user["password"], password):
+            session.update(
+                {
+                    "logged_in": True,
+                    "user_id": user["id"],
+                    "name": user["name"],
+                    "role": user["role"],
+                }
+            )
+            flash(f"Welcome back, {user['name']}!", "success")
+            return redirect(url_for("main.dashboard"))
+
+        flash("Invalid credentials.", "danger")
+    return render_template("auth/login.html")
+
+
+@auth_bp.route("/logout")
+def logout():
+    session.clear()
+    flash("You have been logged out.", "info")
+    return redirect(url_for("auth.login"))
+
+##############################################
+#  app/main/__init__.py
+##############################################
+from flask import Blueprint
+
+main_bp = Blueprint("main", __name__, template_folder="../../templates")
+
+from . import routes  # noqa: E402
+
+##############################################
+#  app/main/routes.py
+##############################################
+from functools import wraps
+from flask import session, redirect, url_for, abort, render_template
+from . import main_bp
+
+
+# ── Helpers ─────────────────────────────────────────────────────────────
+
+def login_required(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if not session.get("logged_in"):
+            return redirect(url_for("auth.login"))
+        return view(*args, **kwargs)
+
+    return wrapped
+
+
+def roles_required(*roles):
+    def decorator(view):
+        @wraps(view)
+        def wrapped(*args, **kwargs):
+            if session.get("role") not in roles:
+                abort(403)
+            return view(*args, **kwargs)
+
+        return wrapped
+
+    return decorator
+
+
+# ── Routes ──────────────────────────────────────────────────────────────
+
+@main_bp.route("/")
+def index():
+    return redirect(url_for("auth.login"))
+
+
+@main_bp.route("/dashboard")
+@login_required
+def dashboard():
+    role = session.get("role", "user")
+    name = session.get("name", "")
+    return render_template(f"dashboards/{role}.html", name=name)
+
+
+# Extra examples – tweak/remove as needed
+@main_bp.route("/admin/reports")
+@login_required
+@roles_required("admin")
+def admin_reports():
+    return "<h2>📊 Confidential admin reports.</h2>"
+
+
+@main_bp.route("/vendor/panel")
+@login_required
+@roles_required("vendor")
+def vendor_panel():
+    return "<h2>🛒 Vendor management panel.</h2>"
+
+##############################################
+#  templates/base.html
+##############################################
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ title if title else 'Flask‑Roles Demo' }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+        <div class="container">
+            <a class="navbar-brand" href="/">Roles‑Demo</a>
+            {% if session.logged_in %}
+            <div class="d-flex text-white">
+                {{ session.name }} ({{ session.role }})
+                <a href="{{ url_for('auth.logout') }}" class="btn btn-sm btn-outline-light ms-3">Logout</a>
+            </div>
+            {% endif %}
+        </div>
+    </nav>
+
+    <main class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category }}" role="alert">{{ message }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>
+
+##############################################
+#  templates/403.html
+##############################################
+{% extends 'base.html' %}
+{% block content %}
+<h2 class="text-danger">403 Forbidden</h2>
+<p>You don't have permission to access this resource.</p>
+{% endblock %}
+
+##############################################
+#  templates/auth/login.html
+##############################################
+{% extends 'base.html' %}
+{% block content %}
+<h2>Login</h2>
+<form method="post" class="row g-3">
+  <div class="col-md-6">
+    <label class="form-label">Email</label>
+    <input type="email" name="email" class="form-control" required>
+  </div>
+  <div class="col-md-6">
+    <label class="form-label">Password</label>
+    <input type="password" name="password" class="form-control" required>
+  </div>
+  <div class="col-12">
+    <button class="btn btn-primary" type="submit">Login</button>
+    <a href="{{ url_for('auth.register') }}" class="btn btn-link">Create account</a>
+  </div>
+</form>
+{% endblock %}
+
+##############################################
+#  templates/auth/register.html
+##############################################
+
+{% extends 'base.html' %}
+{% block content %}
+<h2>Register</h2>
+<form method="post" class="row g-3">
+  <div class="col-md-6">
+    <label class="form-label">Name</label>
+    <input type="text" name="name" class="form-control" required>
+  </div>
+  <div class="col-md-6">
+    <label class="form-label">Email</label>
+    <input type="email" name="email" class="form-control" required>
+  </div>
+  <div class="col-md-6">
+    <label class="form-label">Password</label>
+    <input type="password" name="password" class="form-control" required>
+  </div>
+  <div class="col-md-6">
+    <label class="form-label">Role</label>
+    <select name="role" class="form-select">
+      <option value="user" selected>User</option>
+      <option value="admin">Admin</option>
+      <option value="vendor">Vendor</option>
+    </select>
+  </div>
+  <div class="col-12">
+    <button class="btn btn-primary" type="submit">Register</button>
+    <a href="{{ url_for('auth.login') }}" class="btn btn-link">Already have an account?</a>
+  </div>
+</form>
+{% endblock %}
+
+##############################################
+#  templates/dashboards/admin.html
+##############################################
+{% extends 'base.html' %}
+{% block content %}
+<h1>👑 Admin Dashboard</h1>
+<p>Hello {{ name }}, you have full access.</p>
+<ul>
+  <li><a href="{{ url_for('main.admin_reports') }}">View confidential reports</a></li>
+</ul>
+{% endblock %}
+
+##############################################
+#  templates/dashboards/user.html
+##############################################
+{% extends 'base.html' %}
+{% block content %}
+<h1>🏠 User Dashboard</h1>
+<p>Welcome {{ name }}!</p>
+{% endblock %}
+
+##############################################
+#  templates/dashboards/vendor.html
+##############################################
+{% extends 'base.html' %}
+{% block content %}
+<h1>🛒 Vendor Dashboard</h1>
+<p>Hello {{ name }}. Manage your products here.</p>
+<ul>
+  <li><a href="{{ url_for('main.vendor_panel') }}">Go to vendor panel</a></li>
+</ul>
+{% endblock %}

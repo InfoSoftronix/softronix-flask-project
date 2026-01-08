@@ -1,0 +1,411 @@
+flask_crud_mysql/
+│── templates/
+│   │── index.html
+│   │── add_employee.html
+│   │── update_employee.html
+│── app.py
+│── models.py
+│── forms.py
+
+
+CREATE DATABASE employee_db;
+
+USE employee_db;
+
+CREATE TABLE employees (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    salary FLOAT NOT NULL,
+    department VARCHAR(100) NOT NULL
+);
+
+
+==========
+app.py
+===========
+
+from flask import Flask, render_template, redirect, url_for, request
+from flask_sqlalchemy import SQLAlchemy
+from flask.views import MethodView
+from forms import EmployeeForm
+
+app = Flask(__name__)
+
+# 🔹 MySQL Database Configuration
+app.config['SQLALCHEMY_DATABASE_URI'] = 'mysql://root:yourpassword@localhost/employee_db'
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+app.config['SECRET_KEY'] = 'your_secret_key'
+
+db = SQLAlchemy(app)
+
+# 🔹 Employee Model (Using MySQL)
+class Employee(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    salary = db.Column(db.Float, nullable=False)
+    department = db.Column(db.String(100), nullable=False)
+
+# 🔹 Class-Based Views for CRUD Operations
+class EmployeeView(MethodView):
+
+    # 📌 Read: Display all employees
+    def get(self):
+        employees = Employee.query.all()
+        return render_template("index.html", employees=employees)
+
+class EmployeeCreateView(MethodView):
+
+    # 📌 Create: Show Form
+    def get(self):
+        form = EmployeeForm()
+        return render_template("add_employee.html", form=form)
+
+    # 📌 Create: Insert into MySQL
+    def post(self):
+        form = EmployeeForm(request.form)
+        if form.validate():
+            new_employee = Employee(
+                name=form.name.data,
+                salary=form.salary.data,
+                department=form.department.data
+            )
+            db.session.add(new_employee)
+            db.session.commit()
+            return redirect(url_for("employee_view"))
+        return render_template("add_employee.html", form=form)
+
+class EmployeeUpdateView(MethodView):
+
+    # 📌 Update: Show Form
+    def get(self, emp_id):
+        employee = Employee.query.get_or_404(emp_id)
+        form = EmployeeForm(obj=employee)
+        return render_template("update_employee.html", form=form, employee=employee)
+
+    # 📌 Update: Modify Data in MySQL
+    def post(self, emp_id):
+        employee = Employee.query.get_or_404(emp_id)
+        form = EmployeeForm(request.form)
+        if form.validate():
+            employee.name = form.name.data
+            employee.salary = form.salary.data
+            employee.department = form.department.data
+            db.session.commit()
+            return redirect(url_for("employee_view"))
+        return render_template("update_employee.html", form=form, employee=employee)
+
+class EmployeeDeleteView(MethodView):
+
+    # 📌 Delete: Remove Employee
+    def get(self, emp_id):
+        employee = Employee.query.get_or_404(emp_id)
+        db.session.delete(employee)
+        db.session.commit()
+        return redirect(url_for("employee_view"))
+
+# 🔹 URL Routing
+app.add_url_rule("/", view_func=EmployeeView.as_view("employee_view"))
+app.add_url_rule("/add", view_func=EmployeeCreateView.as_view("add_employee"))
+app.add_url_rule("/update/<int:emp_id>", view_func=EmployeeUpdateView.as_view("update_employee"))
+app.add_url_rule("/delete/<int:emp_id>", view_func=EmployeeDeleteView.as_view("delete_employee"))
+
+# 🔹 Run Flask App
+if __name__ == "__main__":
+    with app.app_context():
+        db.create_all()  # Creates MySQL tables if not exists
+    app.run(debug=True)
+
+
+
+=========
+forms.py
+=========
+
+from flask_wtf import FlaskForm
+from wtforms import StringField, FloatField, SubmitField
+from wtforms.validators import DataRequired
+
+class EmployeeForm(FlaskForm):
+    name = StringField("Name", validators=[DataRequired()])
+    salary = FloatField("Salary", validators=[DataRequired()])
+    department = StringField("Department", validators=[DataRequired()])
+    submit = SubmitField("Submit")
+
+
+==================================================
+templates/index.html (Home Page - Show Employees)
+==================================================
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Management</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+</head>
+<body>
+    <div class="container mt-5">
+        <h2 class="text-center">Employee Management System</h2>
+        <a href="{{ url_for('add_employee') }}" class="btn btn-primary mb-3">Add Employee</a>
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Salary</th>
+                    <th>Department</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for emp in employees %}
+                <tr>
+                    <td>{{ emp.id }}</td>
+                    <td>{{ emp.name }}</td>
+                    <td>{{ emp.salary }}</td>
+                    <td>{{ emp.department }}</td>
+                    <td>
+                        <a href="{{ url_for('update_employee', emp_id=emp.id) }}" class="btn btn-warning">Edit</a>
+                        <a href="{{ url_for('delete_employee', emp_id=emp.id) }}" class="btn btn-danger">Delete</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>
+
+
+
+================================================================
+
+Flask CRUD with Class-Based Views (CBV) and MySQL
+This is a Flask application that performs CRUD operations using Class-Based Views (MethodView), MySQL as the database, and WTForms for user input validation.
+
+1️⃣ Install Dependencies
+bash
+Copy
+pip install flask flask-sqlalchemy flask-wtf flask-mysql flask-mysqldb
+2️⃣ MySQL Database Setup
+Before running the Flask app, create a MySQL database and table.
+
+sql
+Copy
+CREATE DATABASE employee_db;
+
+USE employee_db;
+
+CREATE TABLE employees (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    salary FLOAT NOT NULL,
+    department VARCHAR(100) NOT NULL
+);
+==============================
+Project Folder Structure
+==============================
+
+pgsql
+Copy
+flask_crud_mysql/
+│── templates/
+│   │── index.html
+│   │── add_employee.html
+│   │── update_employee.html
+│── app.py
+│── models.py
+│── forms.py
+
+========================================
+app.py (Main Flask App with MySQL)
+========================================
+
+python
+Copy
+from flask import Flask, render_template, redirect, url_for, request
+from flask_sqlalchemy import SQLAlchemy
+from flask.views import MethodView
+from forms import EmployeeForm
+
+app = Flask(__name__)
+
+# 🔹 MySQL Database Configuration
+app.config['SQLALCHEMY_DATABASE_URI'] = 'mysql://root:yourpassword@localhost/employee_db'
+app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+app.config['SECRET_KEY'] = 'your_secret_key'
+
+db = SQLAlchemy(app)
+
+# 🔹 Employee Model (Using MySQL)
+class Employee(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100), nullable=False)
+    salary = db.Column(db.Float, nullable=False)
+    department = db.Column(db.String(100), nullable=False)
+
+# 🔹 Class-Based Views for CRUD Operations
+class EmployeeView(MethodView):
+
+    # 📌 Read: Display all employees
+    def get(self):
+        employees = Employee.query.all()
+        return render_template("index.html", employees=employees)
+
+class EmployeeCreateView(MethodView):
+
+    # 📌 Create: Show Form
+    def get(self):
+        form = EmployeeForm()
+        return render_template("add_employee.html", form=form)
+
+    # 📌 Create: Insert into MySQL
+    def post(self):
+        form = EmployeeForm(request.form)
+        if form.validate():
+            new_employee = Employee(
+                name=form.name.data,
+                salary=form.salary.data,
+                department=form.department.data
+            )
+            db.session.add(new_employee)
+            db.session.commit()
+            return redirect(url_for("employee_view"))
+        return render_template("add_employee.html", form=form)
+
+class EmployeeUpdateView(MethodView):
+
+    # 📌 Update: Show Form
+    def get(self, emp_id):
+        employee = Employee.query.get_or_404(emp_id)
+        form = EmployeeForm(obj=employee)
+        return render_template("update_employee.html", form=form, employee=employee)
+
+    # 📌 Update: Modify Data in MySQL
+    def post(self, emp_id):
+        employee = Employee.query.get_or_404(emp_id)
+        form = EmployeeForm(request.form)
+        if form.validate():
+            employee.name = form.name.data
+            employee.salary = form.salary.data
+            employee.department = form.department.data
+            db.session.commit()
+            return redirect(url_for("employee_view"))
+        return render_template("update_employee.html", form=form, employee=employee)
+
+class EmployeeDeleteView(MethodView):
+
+    # 📌 Delete: Remove Employee
+    def get(self, emp_id):
+        employee = Employee.query.get_or_404(emp_id)
+        db.session.delete(employee)
+        db.session.commit()
+        return redirect(url_for("employee_view"))
+
+# 🔹 URL Routing
+app.add_url_rule("/", view_func=EmployeeView.as_view("employee_view"))
+app.add_url_rule("/add", view_func=EmployeeCreateView.as_view("add_employee"))
+app.add_url_rule("/update/<int:emp_id>", view_func=EmployeeUpdateView.as_view("update_employee"))
+app.add_url_rule("/delete/<int:emp_id>", view_func=EmployeeDeleteView.as_view("delete_employee"))
+
+# 🔹 Run Flask App
+if __name__ == "__main__":
+    with app.app_context():
+        db.create_all()  # Creates MySQL tables if not exists
+    app.run(debug=True)
+==================================
+forms.py (Flask Forms for Input)
+==================================
+
+python
+Copy
+from flask_wtf import FlaskForm
+from wtforms import StringField, FloatField, SubmitField
+from wtforms.validators import DataRequired
+
+class EmployeeForm(FlaskForm):
+    name = StringField("Name", validators=[DataRequired()])
+    salary = FloatField("Salary", validators=[DataRequired()])
+    department = StringField("Department", validators=[DataRequired()])
+    submit = SubmitField("Submit")
+==================================================
+templates/index.html (Home Page - Show Employees)
+==================================================
+
+html
+Copy
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Management</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+</head>
+<body>
+    <div class="container mt-5">
+        <h2 class="text-center">Employee Management System</h2>
+        <a href="{{ url_for('add_employee') }}" class="btn btn-primary mb-3">Add Employee</a>
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Salary</th>
+                    <th>Department</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for emp in employees %}
+                <tr>
+                    <td>{{ emp.id }}</td>
+                    <td>{{ emp.name }}</td>
+                    <td>{{ emp.salary }}</td>
+                    <td>{{ emp.department }}</td>
+                    <td>
+                        <a href="{{ url_for('update_employee', emp_id=emp.id) }}" class="btn btn-warning">Edit</a>
+                        <a href="{{ url_for('delete_employee', emp_id=emp.id) }}" class="btn btn-danger">Delete</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</body>
+</html>
+
+======================================================
+templates/add_employee.html (Add Employee Form)
+=====================================================
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Employee</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+</head>
+<body>
+    <div class="container mt-5">
+        <h2 class="text-center">Add New Employee</h2>
+        <form method="POST">
+            {{ form.hidden_tag() }}
+            <div class="mb-3">
+                {{ form.name.label(class="form-label") }}
+                {{ form.name(class="form-control") }}
+            </div>
+            <div class="mb-3">
+                {{ form.salary.label(class="form-label") }}
+                {{ form.salary(class="form-control") }}
+            </div>
+            <div class="mb-3">
+                {{ form.department.label(class="form-label") }}
+                {{ form.department(class="form-control") }}
+            </div>
+            <button type="submit" class="btn btn-success">Add Employee</button>
+        </form>
+        <a href="{{ url_for('employee_view') }}" class="btn btn-secondary mt-3">Back to List</a>
+    </div>
+</body>
+</html>

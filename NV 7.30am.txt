@@ -1,0 +1,15 @@
+Date :27-05-2025 
+=============
+Topic :Flask
+=============
+Framework
+
+To install flask
+=================
+
+>>pip install flask
+
+
+To check flask install or not
+=============================
+>>pip show flask

@@ -1,0 +1,78 @@
+from flask import Flask, redirect, render_template, url_for, request, flash
+from flask_mysqldb import MySQL
+
+app = Flask(__name__)
+app.secret_key = "replace-me-with-something-strong"
+
+# ── MySQL settings ─────────────────────────────────────────────
+app.config.update(
+    MYSQL_HOST="localhost",
+    MYSQL_PORT=3306,
+    MYSQL_USER="root",
+    MYSQL_PASSWORD="root",
+    MYSQL_DB="auth_db",
+)
+mysql = MySQL(app)
+
+
+# ── Registration ───────────────────────────────────────────────
+@app.route("/reg")
+def register():
+    return render_template("registration.html")
+
+
+@app.route("/regsave", methods=["POST"])
+def save_reg():
+    name = request.form["name"]
+    email = request.form["email"]
+    password = request.form["password"]  # ⚠️  Hash in production!
+    role = request.form.get("role", "user")
+
+    cur = mysql.connection.cursor()
+    sql = """
+        INSERT INTO users (name, email, password, role)
+        VALUES (%s, %s, %s, %s)
+    """
+    cur.execute(sql, (name, email, password, role))
+    mysql.connection.commit()
+    cur.close()
+
+    return render_template("regsuccess.html")
+
+
+# ── Login ──────────────────────────────────────────────────────
+@app.route("/login")
+def login():
+    return render_template("login.html")
+
+
+@app.route("/savelogin", methods=["POST"])
+def login_app():
+    email = request.form["email"]
+    password = request.form["password"]
+
+    cur = mysql.connection.cursor()
+    cur.execute(
+        "SELECT role FROM users WHERE email = %s AND password = %s",
+        (email, password),
+    )
+    row = cur.fetchone()
+    cur.close()
+
+    if not row:
+        flash("Invalid email or password")
+        return redirect(url_for("login"))
+
+    role = row[0]
+
+    if role == "admin":
+        return render_template("admin.html")
+    elif role == "vender":
+        return render_template("vender.html")
+    else:  # default to regular user
+        return render_template("user.html")
+
+
+# ── Entry point ────────────────────────────────────────────────
+if __name__ == "__main__":
+    app.run(debug=True)
